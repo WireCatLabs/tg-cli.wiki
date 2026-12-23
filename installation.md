@@ -1,0 +1,251 @@
+# Installation
+
+Read this page before the first run of `tg`, or when you move it to another computer, upgrade it or
+remove it. At the end, `tg` is installed, you have checked that it starts, and you know where it keeps
+its files. Logging in to Telegram is the next step, on its own page.
+
+The words this page uses:
+
+*   **npm package**: the way `tg` is distributed. pnpm (or npm, or Bun) downloads it and puts the `tg`
+    command on your computer. The package is **`@wirecat/tg-cli`**; the command it installs is **`tg`**.
+*   **Node** or **Bun**: the program that runs `tg`. Install one of them first.
+*   **PATH**: the list of folders your terminal looks in when you type a command. `tg` works by its
+    bare name only when its folder is on PATH.
+*   **Keyring**: the password store of your operating system. `tg` keeps your Telegram app keys there.
+*   **Skill**: a short instruction file that tells your AI agent how to use `tg`.
+
+Installation compiles nothing and runs no install script: SQLite comes from the runtime, or from tg's own copy
+when a Linux Node's system SQLite is too old. Installation starts nothing in the background, never logs in and
+reads no chats.
+
+## What it needs
+
+*   **Node 22.19+ (22.x) or 24+** with pnpm or npm. The command also supports **Bun**; CI runs the built
+    command under both.
+*   Linux, macOS or Windows.
+*   **Your own Telegram app** from [my.telegram.org](https://my.telegram.org/apps). `tg` asks for it at
+    the first login and can register it for you ([your Telegram app](sessions#the-app-from-mytelegramorg)).
+
+## Install
+
+```sh
+pnpm add -g @wirecat/tg-cli --config.minimumReleaseAgeExclude='@wirecat/*'
+tg skill install --for all    # the skill, in .agents and .claude. Then: tg personal setup
+```
+
+pnpm shares one copy of each package between all WireCat tools. npm and Bun work too:
+
+```sh
+npm install -g @wirecat/tg-cli
+bun add -g @wirecat/tg-cli
+```
+
+tg has no install script, so there are no build scripts to allow. pnpm 12 may still end the install with
+`Packages awaiting approval: @wirecat/tg-cli skills`: it found the skill in the package and links nothing until you
+approve it. The install has succeeded either way, and approving is optional: `tg skill install` (or the agent step of
+`tg personal setup`) installs the skill without pnpm. To let pnpm link it, run `pnpm approve -g @wirecat/tg-cli`.
+Plain `pnpm approve` asks in an interactive list, which an agent cannot answer.
+
+On Windows, if `tg` is not found, open a new terminal; if it is still missing, use the PowerShell installer in
+[Windows: one install command](#windows-one-install-command).
+
+pnpm installs only versions published at least a day ago ([`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage)).
+The `minimumReleaseAgeExclude` setting lifts that wait for `tg`'s own packages only, so a fix reaches you the day it is
+released; every other package keeps the wait. Without it, pnpm can install a `tg` older than the one you have.
+
+With pnpm 12, if a global install fails with `ERR_PNPM_GLOBAL_BIN_DIR_NOT_IN_PATH`, run
+[`pnpm setup`](https://pnpm.io/cli/setup), open a new terminal and repeat the install command.
+Setup adds pnpm's home directory to your shell's PATH.
+
+To try it without installing:
+
+```sh
+npx @wirecat/tg-cli --help
+```
+
+Check that it works:
+
+```sh
+tg --version
+tg --help
+tg personal doctor  # where its files are, and whether a login exists; connects to nothing
+```
+
+## First run
+
+`tg --help` shows what tg does, the first setup command and where to go next. `tg guide` lists
+scenarios, the commands for common tasks in order. `tg skill show` prints the skill and works before
+login. `tg commands` lists every command by section; `tg commands --json` gives the same with options.
+These need no installation script.
+
+Run setup in a local terminal:
+
+```sh
+tg personal setup --agent codex
+tg setup --help     # examples, login choices and Windows instructions
+```
+
+`--agent` chooses which agent gets the skill, the instructions your AI agent reads to use `tg`. `codex`,
+`cursor` and `gemini` share `~/.agents/skills`, `claude` reads `~/.claude/skills`, and `all` writes both. `hermes`
+writes `~/.agents/skills` and adds that folder to Hermes's `skills.external_dirs`, which `all` leaves alone; with
+Hermes not installed, setup finishes without the skill and names `tg skill install --for hermes`. `none` installs
+nothing. Without `--agent`, the command asks at a terminal; `--json` and runs without a terminal
+choose `none`. Allow about five minutes for app registration, login, a check of the first five
+chats and the skill. Downloading chat history is separate and can take longer: choose a chat and
+the amount before you run the suggested `messages sync` command. Setup starts no background service.
+
+`tg personal setup --app browser` opens the manual app registration instructions; `--method phone` logs in
+by phone number instead of QR code. The code from my.telegram.org (for the app) and the code for
+the account login are two separate steps. Running setup again checks your existing session and
+does not log in again. If a login was interrupted or Telegram ended the session, finish
+`tg personal session start` first and then run setup again. See [login, sessions and profiles](sessions).
+
+Without a global installation, use `npm exec --yes --package=@wirecat/tg-cli -- tg personal setup --agent codex`.
+Setup then suggests the next commands in the same form.
+
+### Windows: one install command
+
+Run this in PowerShell with Node.js 22.19+ or 24+ installed:
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://wirecat.dev/install.ps1'))) -Tool tg -Agent all
+```
+
+The installer installs the npm package, keeps the existing user PATH entries, adds the npm command
+folder once, updates the PATH of the current PowerShell and installs the skill. It checks that bare
+`tg` starts. `-Agent codex|cursor|claude|gemini|all|none` selects where the skill goes; the default
+`all` installs it in both supported folders. Running it again refreshes the skill and does not add
+PATH twice.
+
+PowerShell's execution policy is not changed. The installer removes only npm's generated `tg.ps1`
+shim for this package and keeps `tg.cmd`, so bare `tg` works under a restricted policy too. An
+unrelated script with that name is left alone and reported as a conflict.
+
+A plain `npm.cmd install -g @wirecat/tg-cli` or `pnpm add -g @wirecat/tg-cli` works too. It does not change
+PATH and installs no skill: open a new terminal after it, and run `tg skill install --for all`.
+No separate Windows program is needed.
+
+The first commands to read your chats are in [logging in and the first commands](usage#log-in).
+
+## From source
+
+For working on the code, or for a version that is not released yet:
+
+```sh
+git clone https://github.com/WireCatLabs/tg-cli.git
+cd tg-cli
+pnpm install
+pnpm build
+```
+
+In a checkout, `bin/tg` keeps its config, login and store under `.tg/` in the checkout, never in your
+real profile. `node dist/bin/tg.js` uses the real directories below.
+
+## Where files go
+
+Three directories follow the conventions of the operating system, and two more are shared with
+other tools:
+
+| What | Linux and macOS | Windows |
+|---|---|---|
+| settings | `~/.config/tg-cli/` | `%APPDATA%\tg-cli\Config\` |
+| state | `~/.local/share/tg-cli/` | `%LOCALAPPDATA%\tg-cli\Data\` |
+| cache | `~/.cache/tg-cli/` | `%LOCALAPPDATA%\tg-cli\Cache\` |
+| the local store | `~/.local/share/WireCat/wirecat.db` | `%LOCALAPPDATA%\WireCat\Data\wirecat.db` |
+| speech models | `~/.local/share/WireCat/models/audio/` | `%LOCALAPPDATA%\WireCat\Data\models\audio\` |
+
+*   **settings** hold `config.json`, and `credentials.json` only on a machine with no keyring.
+*   **state** holds the login (`sessions/<profile>.session`), recorded runs (`runs/`), the journal of
+    sends (`sends/`), the list of allowed recipients (`profiles/`), the saved point of `inbox --new`
+    (`inbox/`), background fetch jobs, and the log and lock of `serve`.
+*   **the local store** is shared with other messenger tools built on the same library, such as
+    [max-cli](https://github.com/WireCatLabs/max-cli). [The local store](archive) page describes it.
+*   **speech models** are downloaded only when you ask (`tg personal models download`), for
+    `messages transcribe --local`.
+
+`tg personal doctor` prints the exact paths on this machine.
+
+Each directory can be moved with a variable: `WCTG_CONFIG_DIR`, `WCTG_STATE_DIR`, `WCTG_CACHE_DIR`,
+`MESSAGING_STORE` (the store file itself) and `WIRECAT_STATE_DIR` (the WireCat folder: the store and the models).
+
+On macOS, versions before 0.48.0 kept the first three folders in `~/Library`; the first run of a newer version
+moves them once.
+
+The first start after an upgrade from an older `tg` moves the store and the models once into the WireCat
+folder, from `~/.local/share/cli-messaging/` and `~/.cache/cli-common/models/`. If both places hold a different
+store, `tg` stops and names both files; keep one and run again
+([two different copies of the store](troubleshooting#two-different-copies-of-the-store---nothing-was-moved-or-changed)).
+
+> ⚠ **`WCTG_CONFIG_DIR`, `WCTG_STATE_DIR` and `WCTG_CACHE_DIR` also move the keyring entry.** A login made
+> with one of them set is invisible without it, and the other way round: the command answers "no
+> session" although you are logged in. Set them always, or never. `tg config show` says when one is
+> set.
+
+## Shell completion
+
+Tab completes commands, options and their values. Where a chat is expected, it offers chats from the
+local store. Add one line to your shell's startup file:
+
+```sh
+echo 'source <(tg complete zsh)' >> ~/.zshrc      # zsh
+echo 'source <(tg complete bash)' >> ~/.bashrc    # bash
+tg complete fish | source                         # fish, in config.fish
+```
+
+PowerShell: `tg complete powershell | Out-String | Invoke-Expression` in your profile.
+
+A Tab **never connects to Telegram**. With no local store yet, only commands and options complete.
+
+## Upgrade
+
+**When updating from the old `messages.db`, preserve any local-only data first.** The current store is `wirecat.db`; opening the default store deletes the old `messages.db` and its `-wal`/`-shm` files.
+Before running the new version, close old programs and copy any needed file and companions to another folder. `tg personal messages sync --all` restores server messages, not old local notes or tags.
+Login stays ([the store and other versions](archive#the-store-and-other-versions)).
+
+```sh
+tg upgrade            # with the package manager that installed tg: npm, pnpm or bun
+tg upgrade --check    # only say whether a newer version exists; installs nothing
+```
+
+After an update, `tg upgrade` restarts each background `serve` that `tg` started, so the server does
+not keep running the old code. A `serve` you started by hand is not restarted: `tg` names it on
+stderr with the command that restarts it. `tg upgrade` never runs by itself.
+
+### Upgrade JSON result
+
+`tg upgrade --check --json` reports the current and the available version without installing.
+The result has `current`, `latest`, `newer`, `installer`, `command`, `updated` and `restarted`.
+`restarted` lists the profiles whose servers were restarted after the update; it is an empty list
+after a check, when there is no newer version, or when no server was restarted.
+
+Once a day, at a terminal, `tg` says on stderr that a newer version is on npm. It never says so with
+`--json`, into a pipe, with `--quiet` or in CI. To turn it off: `tg config set update_check false --defaults`, or `WCTG_NO_UPDATE_CHECK=1`.
+
+From source: `git pull && pnpm install && pnpm build`. From npx: `npx @wirecat/tg-cli@latest`.
+
+## Uninstall
+
+Removing the command leaves your data. Log out first, while `tg` is still there. `support` below is
+an example name of a bot profile; repeat that line for each bot you connected.
+
+```sh
+tg personal server uninstall         # if you installed the background unit; stop it first
+tg personal session end              # logs out on Telegram's side and deletes the session file
+tg support bot auth remove           # forgets the token of the bot profile "support"
+pnpm remove -g @wirecat/tg-cli       # or: npm uninstall -g @wirecat/tg-cli
+rm -rf ~/.claude/skills/tg-cli ~/.agents/skills/tg-cli    # the agent skill
+rm -rf ~/.config/tg-cli ~/.local/share/tg-cli ~/.cache/tg-cli
+```
+
+`~/.config/WireCat/config.json` holds settings shared by all WireCat tools (for example your own
+`task_categories`). Delete it only if no other tool uses it.
+
+`tg personal session end` does not remove the app id and hash from the keyring. They sit under the service
+`tg-cli`; remove that entry with your system's keyring tool if you want them gone.
+
+The local store is shared with other tools. Delete `~/.local/share/WireCat/` only if nothing
+else uses it: it holds the messages every one of them has read.
+
+## Next
+
+[Log in and run the first commands](usage#log-in).
